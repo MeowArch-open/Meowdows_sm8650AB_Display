@@ -1,5 +1,5 @@
-#include "../bridge.h"
-#include "../scan.h"
+#include "bridge.h"
+#include "scan.h"
 #include "scale.h"
 namespace scan155 {
 static PULONG ctl,pipes[2],back;

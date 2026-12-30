@@ -9,6 +9,8 @@
 
 
 #include "BDD.hxx"
+#include "scanout.inc"
+void BASIC_DISPLAY_DRIVER::Home155(){if(intf){scan155::Hold guard;scan155::restore(intf);scan155::save();}}
 
 #pragma code_seg("PAGE")
 
@@ -89,6 +91,7 @@ NTSTATUS BASIC_DISPLAY_DRIVER::StartDevice(_In_  DXGK_START_INFO*   pDxgkStartIn
     }
     Status=PanelStart();
     if(!NT_SUCCESS(Status))return Status;
+    scan155::start(m_pPhysicalDevice,intf,m_CurrentModes[0].DispInfo.PhysicAddress.QuadPart);
     m_CurrentModes[0].Flags.IsInternal=TRUE;
     m_Flags.DriverStarted = TRUE;
     *pNumberOfViews = MAX_VIEWS;
@@ -111,6 +114,7 @@ NTSTATUS BASIC_DISPLAY_DRIVER::StopDevice(VOID)
 
 VOID BASIC_DISPLAY_DRIVER::CleanUp()
 {
+    if(intf)scan155::stop(intf);
     PanelStop();
     PAGED_CODE();
 
@@ -163,6 +167,7 @@ NTSTATUS BASIC_DISPLAY_DRIVER::SetPowerState(_In_  ULONG              HardwareUi
             }
         }
 
+        if(DevicePowerState!=PowerDeviceD0 && m_AdapterPowerState==PowerDeviceD0)Home155();
         // Store new adapter power state
         m_AdapterPowerState = DevicePowerState;
 
@@ -452,6 +457,7 @@ NTSTATUS BASIC_DISPLAY_DRIVER::PresentDisplayOnly(_In_ CONST DXGKARG_PRESENT_DIS
     BDD_ASSERT(pPresentDisplayOnly != NULL);
     BDD_ASSERT(pPresentDisplayOnly->VidPnSourceId < MAX_VIEWS);
 
+    if(!intf||m_AdapterPowerState!=PowerDeviceD0)return STATUS_SUCCESS;
     if (pPresentDisplayOnly->BytesPerPixel < MIN_BYTES_PER_PIXEL_REPORTED)
     {
         // Only >=32bpp modes are reported, therefore this Present should never pass anything less than 4 bytes per pixel
@@ -478,18 +484,10 @@ NTSTATUS BASIC_DISPLAY_DRIVER::PresentDisplayOnly(_In_ CONST DXGKARG_PRESENT_DIS
         D3DKMDT_VIDPN_PRESENT_PATH_ROTATION RotationNeededByFb = pPresentDisplayOnly->Flags.Rotate ?
                                                                  m_CurrentModes[pPresentDisplayOnly->VidPnSourceId].Rotation :
                                                                  D3DKMDT_VPPR_IDENTITY;
-            BYTE* pDst = (BYTE*)m_CurrentModes[pPresentDisplayOnly->VidPnSourceId].FrameBuffer.Ptr;
-            UINT DstBitPerPixel = BPPFromPixelFormat(m_CurrentModes[pPresentDisplayOnly->VidPnSourceId].DispInfo.ColorFormat);
-            return m_HardwareBlt[pPresentDisplayOnly->VidPnSourceId].ExecutePresentDisplayOnly(pDst,
-                                                                    DstBitPerPixel,
-                                                                    (BYTE*)pPresentDisplayOnly->pSource,
-                                                                    pPresentDisplayOnly->BytesPerPixel,
-                                                                    pPresentDisplayOnly->Pitch,
-                                                                    pPresentDisplayOnly->NumMoves,
-                                                                    pPresentDisplayOnly->pMoves,
-                                                                    pPresentDisplayOnly->NumDirtyRects,
-                                                                    pPresentDisplayOnly->pDirtyRect,
-                                                                    RotationNeededByFb);
+        auto &mode=m_CurrentModes[pPresentDisplayOnly->VidPnSourceId];
+        if(mode.DispInfo.Pitch!=5760||BPPFromPixelFormat(mode.DispInfo.ColorFormat)!=32)return STATUS_INVALID_PARAMETER;
+        return scan155::present(intf,(unsigned*)mode.FrameBuffer.Ptr,mode.SrcModeWidth,mode.SrcModeHeight,
+            (unsigned)RotationNeededByFb-(unsigned)D3DKMDT_VPPR_IDENTITY,pPresentDisplayOnly);
     }
 
     return STATUS_SUCCESS;
@@ -558,6 +556,7 @@ VOID BASIC_DISPLAY_DRIVER::BlackOutScreen(D3DDDI_VIDEO_PRESENT_SOURCE_ID SourceI
     PAGED_CODE();
 
 
+    Home155();
     UINT ScreenHeight = m_CurrentModes[SourceId].DispInfo.Height;
     UINT ScreenPitch = m_CurrentModes[SourceId].DispInfo.Pitch;
 

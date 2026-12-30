@@ -4,9 +4,9 @@ Windows display-only drivers and panel control for SM8650-AB devices.
 
 ## Redmi K80 · zorn
 
-The ZD43 fallback supports screen modes and brightness. The D155 variant includes the scanout bridge. Run `bash build.sh` to test the panel logic and build `display/kmdod43/zdod43.sys` and `gpu155/panel/zdod155.sys`. Add `--legacy` for the original rate control driver and utility. Use a driver only with its matching ACPI resources. The older display-only path includes CPU framebuffer blits. G280 uses the integrated GPU driver linked below.
+D155 is the final standalone display-only driver. It includes the scanout bridge, panel brightness, timing and framebuffer blits. Run `bash build.sh` for the host panel checks and the unsigned `driver/zdod155.sys`. The matching INF and ZRN0155 ACPI fragment are in `driver/`. On a G280 system use the integrated GPU driver instead. The two drivers target different firmware profiles.
 
-The Microsoft display sample derivatives retain the MS-PL text in each driver folder. Keep those license files with the corresponding sources.
+The driver retains Microsoft's sample notices and [MS-PL license](driver/LICENSE).
 
 ## Overview
 
