@@ -1,0 +1,92 @@
+;++
+;
+; Copyright (c) 2011 Microsoft Corporation
+;
+; Module Name:
+;
+;    zdod43.inf
+;
+; Abstract:
+;
+;    Inf file for Zorn Display 43
+;
+;--
+
+[Version]
+Signature="$Windows NT$"
+Class=Display
+ClassGUID={4d36e968-e325-11ce-bfc1-08002be10318}
+Provider=%ProviderString%
+DriverVer=12/17/2026,1.0.0.43
+CatalogFile=zdod43.cat
+PnpLockdown=1
+
+[DestinationDirs]
+ZornDOD43.Files = 12
+
+[SourceDisksNames]
+0=%SampleDisk%
+
+[SourceDisksFiles]
+zdod43.sys=0
+
+[Manufacturer]
+%ManufacturerName%=Standard,NTarm64.10.0...26100
+[Standard.NTarm64.10.0...26100]
+%SampleDeviceName% = ZornDOD43_Inst, ACPI\ZRN0043
+
+[ZornDOD43_Inst]
+FeatureScore=F9
+CopyFiles = ZornDOD43.Files
+
+;
+;   Install driver service
+;
+[ZornDOD43_Inst.Services]
+AddService = ZornDOD43,0x00000002,ZornDOD43_Service_Inst,ZornDOD43_EventLog_Inst
+
+[ZornDOD43_Service_Inst]
+ServiceType = %SERVICE_KERNEL_DRIVER%
+StartType = %SERVICE_DEMAND_START%
+ErrorControl = %SERVICE_ERROR_IGNORE%
+ServiceBinary = %12%\zdod43.sys
+
+;
+;   Display Adapter Specific Settings
+;
+[ZornDOD43.Files]
+zdod43.sys
+
+[ZornDOD43_EventLog_Inst]
+AddReg = ZornDOD43_EventLog_Inst.AddReg
+
+[ZornDOD43_EventLog_Inst.AddReg]
+HKR,,EventMessageFile,%REG_EXPAND_SZ%,"%%SystemRoot%%\System32\IoLogMsg.dll"
+HKR,,TypesSupported,%REG_DWORD%,7
+
+
+[Strings]
+
+;  *******Localizable Strings*******
+ProviderString="Zorn Lab"
+ManufacturerName="Zorn Lab"
+SampleDisk = "Sample Disk"
+SampleDeviceName = "Zorn Display 43"
+
+;  *******Non Localizable Strings*******
+
+SERVICE_BOOT_START = 0x0
+SERVICE_SYSTEM_START = 0x1
+SERVICE_AUTO_START = 0x2
+SERVICE_DEMAND_START = 0x3
+SERVICE_DISABLED = 0x4
+
+SERVICE_KERNEL_DRIVER = 0x1
+SERVICE_ERROR_IGNORE = 0x0
+SERVICE_ERROR_NORMAL = 0x1
+SERVICE_ERROR_SEVERE = 0x2
+SERVICE_ERROR_CRITICAL = 0x3
+
+REG_MULTI_SZ   = 0x00010000
+REG_EXPAND_SZ = 0x00020000
+REG_DWORD = 0x00010001
